@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Barbearia Classic — Agendamento</title>
+  <style>
+    /* Reset simples */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Arial, Helvetica, sans-serif;background:#f5f6f7;color:#222}
+    a{color:inherit;text-decoration:none}
+    /* Container */
+    .container{max-width:1100px;margin:20px auto;padding:16px}
+    header{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+    .brand{font-weight:700;font-size:22px;letter-spacing:1px}
+    nav{display:flex;gap:12px}
+    nav button{background:transparent;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:600}
+    nav button:hover{background:#e8e9ea}
+    .hero{background:#fff;padding:18px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+    .cta{flex:1;min-width:240px}
+    .cta h1{margin:6px 0 10px 0;font-size:22px}
+    .highlight-btn{background:#333;color:#fff;padding:12px 20px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+    @media(max-width:880px){ .grid{grid-template-columns:1fr} .hero{flex-direction:column} }
+
+    /* Card */
+    .card{background:#fff;padding:14px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    label{display:block;margin:10px 0 6px 0;font-weight:600}
+    select,input[type="text"],input[type="email"],input[type="date"],input[type="time"],input[type="password"],textarea{
+      width:100%;padding:8px;border:1px solid #d7d7d7;border-radius:6px;font-size:14px
+    }
+    .row{display:flex;gap:10px;align-items:center}
+    .row .col{flex:1}
+
+    .times{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .times button{padding:8px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer}
+    .times button.selected{background:#333;color:#fff;border-color:#333}
+
+    .muted{color:#666;font-size:13px}
+    .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+    /* Table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+    th{background:#fafafa;font-weight:700}
+
+    /* Dashboard tiles */
+    .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .tile{padding:12px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.04);font-weight:700}
+
+    /* small text */
+    .small{font-size:13px;color:#555}
+
+    footer{margin-top:20px;padding:14px;text-align:center;color:#666;font-size:13px}
+
+    /* utilities */
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btn.primary{background:#333;color:#fff;font-weight:700}
+    .btn.ghost{background:transparent;border:1px solid #ccc}
+    .danger{background:#c62828;color:#fff}
+
+    /* admin nav */
+    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .chip{background:#fafafa;padding:8px 10px;border-radius:8px;border:1px solid #eee;cursor:pointer}
+
+    /* small responsive tweaks */
+    @media(max-width:520px){
+      .tiles{grid-template-columns:1fr}
+      nav{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div class="brand">BARBEARIA CLASSIC</div>
+      <nav aria-label="menu principal">
+        <button data-screen="home">Início</button>
+        <button data-screen="agendar">Agendar</button>
+        <button data-screen="servicos">Serviços</button>
+        <button data-screen="contato">Contato</button>
+        <button id="btn-login">Login</button>
+      </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="main">
+      <!-- Home -->
+      <section id="screen-home" class="hero">
+        <div class="cta">
+          <h1>Agende online com praticidade</h1>
+          <p class="muted">Evite filas. Escolha o horário, o barbeiro e confirme. Simples, rápido e seguro.</p>
+          <div style="margin-top:12px">
+            <button class="highlight-btn" data-screen="agendar">AGENDAR HORÁRIO</button>
+            <button class="btn" style="margin-left:8px" data-screen="servicos">VER SERVIÇOS</button>
+          </div>
+        </div>
+
+        <div style="min-width:220px" class="card">
+          <div style="font-weight:700;margin-bottom:8px">Próximos horários</div>
+          <div id="next-appointments" class="small muted">Nenhum agendamento próximo</div>
+          <hr style="margin:12px 0">
+          <div style="font-weight:700;margin-bottom:8px">Contato</div>
+          <div class="small muted">(11) 9xxxx-xxxx<br>av. Exemplo, 123 - Centro</div>
+        </div>
+      </section>
+
+      <!-- Agendamento -->
+      <section id="screen-agendar" style="display:none;margin-top:18px">
+        <div class="grid">
+          <div class="card">
+            <h3>Agende seu horário</h3>
+
+            <label for="select-service">Serviço</label>
+            <select id="select-service"></select>
+
+            <label for="select-barber">Barbeiro (opcional)</label>
+            <select id="select-barber"><option value="">Qualquer</option></select>
+
+            <label for="date">Escolha a data</label>
+            <input type="date" id="date" />
+
+            <label>Horários disponíveis</label>
+            <div id="times" class="times"></div>
+
+            <div class="actions">
+              <button id="btn-continue" class="btn primary">Continuar</button>
+              <button id="btn-reset" class="btn ghost">Limpar</button>
+            </div>
+          </div>
+
+          <aside class="card">
+            <h4>Resumo</h4>
+            <div id="summary" class="small muted">Selecione serviço, data e horário.</div>
+
+            <hr>
+
+            <h4>Passo final</h4>
+            <p class="small muted">Ao confirmar, você fará login ou se cadastrará para concluir.</p>
+            <div class="actions">
+              <button id="btn-open-login" class="btn">Login / Cadastro</button>
+              <button id="btn-admin-dashboard" class="btn" style="margin-left:auto">Painel Admin</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Cadastro / Login modal (simple screen) -->
+      <section id="screen-login" style="display:none;margin-top:18px">
+        <div class="card">
+          <h3 id="login-title">Login / Cadastro</h3>
+
+          <div id="user-login-area">
+            <label>Email</label>
+            <input type="email" id="login-email" />
+            <label>Senha</label>
+            <input type="password" id="login-password" />
+            <div style="margin-top:10px" class="actions">
+              <button id="btn-user-login" class="btn primary">Entrar</button>
+              <button id="btn-show-register" class="btn ghost">Quero me cadastrar</button>
+            </div>
+            <div id="login-msg" class="small muted" style="margin-top:10px"></div>
+          </div>
+
+          <div id="user-register-area" style="display:none">
+            <label>Nome completo</label>
+            <input type="text" id="reg-name" />
+            <label>Telefone</label>
+            <input type="text" id="reg-phone" />
+            <label>Email</label>
+            <input type="email" id="reg-email" />
+            <label>Senha</label>
+            <input type="password" id="reg-password" />
+            <div style="margin-top:10px" class="actions">
+              <button id="btn-user-register" class="btn primary">Cadastrar e Confirmar Agendamento</button>
+              <button id="btn-show-login" class="btn ghost">Voltar ao login</button>
+            </div>
+            <div id="reg-msg" class="small muted" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Confirmation -->
+      <section id="screen-confirm" style="display:none;margin-top:18px">
+        <div class="card">
+          <h3>Seu horário foi agendado com sucesso!</h3>
+          <div id="confirm-details" class="small muted" style="margin-top:6px"></div>
+          <div style="margin-top:12px" class="actions">
+            <button id="btn-back-home" class="btn primary">Voltar ao Início</button>
+            <button id="btn-new-agenda" class="btn ghost">Fazer novo agendamento</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Serviços -->
+      <section id="screen-servicos" style="display:none;margin-top:18px">
+        <div class="card">
+          <h3>Serviços</h3>
+          <p class="small muted">Lista de serviços disponíveis.</p>
+          <table id="table-servicos" style="margin-top:12px">
+            <thead><tr><th>Serviço</th><th>Valor (R$)</th><th>Tempo (min)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Contato simples -->
+      <section id="screen-contato" style="display:none;margin-top:18px">
+        <div class="card">
+          <h3>Contato</h3>
+          <p class="small muted">Telefone: (11) 9xxxx-xxxx<br> Endereço: Av. Exemplo, 123 - Centro</p>
+        </div>
+      </section>
+
+      <!-- Admin Dashboard -->
+      <section id="screen-admin" style="display:none;margin-top:18px">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h3>Painel do Administrador</h3>
+              <div class="small muted">Usuário logado: <span id="admin-user">admin</span></div>
+            </div>
+            <div>
+              <button id="btn-logout" class="btn ghost">Sair</button>
+            </div>
+          </div>
+
+          <div class="admin-nav" style="margin-top:12px">
+            <div class="chip" data-admin-view="dashboard">Dashboard</div>
+            <div class="chip" data-admin-view="agenda">Agenda</div>
+            <div class="chip" data-admin-view="cad-servico">Cadastrar Serviço</div>
+            <div class="chip" data-admin-view="cad-barbeiro">Cadastrar Barbeiro</div>
+            <div class="chip" data-admin-view="clientes">Clientes</div>
+          </div>
+
+          <div id="admin-area" style="margin-top:12px">
+            <!-- Dashboard view -->
+            <div id="admin-dashboard" class="admin-view">
+              <div class="tiles">
+                <div class="tile">Total agendamentos: <div id="total-agend" style="font-size:18px;margin-top:6px">0</div></div>
+                <div class="tile">Clientes cadastrados: <div id="total-clients" style="font-size:18px;margin-top:6px">0</div></div>
+                <div class="tile">Serviços cadastrados: <div id="total-services" style="font-size:18px;margin-top:6px">0</div></div>
+                <div class="tile">Barbeiros: <div id="total-barbers" style="font-size:18px;margin-top:6px">0</div></div>
+              </div>
+              <div style="margin-top:12px">
+                <h4>Relatório rápido</h4>
+                <div id="report" class="small muted"></div>
+              </div>
+            </div>
+
+            <!-- Agenda view -->
+            <div id="admin-agenda" class="admin-view" style="display:none;margin-top:12px">
+              <h4>Agenda</h4>
+              <table id="table-agenda">
+                <thead><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Barbeiro</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div style="margin-top:10px" class="small muted">Ações: finalizar / cancelar / remarcar.</div>
+            </div>
+
+            <!-- Cadastrar serviço -->
+            <div id="admin-cad-servico" class="admin-view" style="display:none;margin-top:12px">
+              <h4>Cadastrar serviço</h4>
+              <label>Nome do serviço</label>
+              <input type="text" id="service-name" />
+              <label>Valor (R$)</label>
+              <input type="text" id="service-price" />
+              <label>Tempo médio (min)</label>
+              <input type="text" id="service-time" />
+              <div style="margin-top:10px" class="actions">
+                <button id="btn-save-service" class="btn primary">Salvar</button>
+              </div>
+              <div id="service-msg" class="small muted" style="margin-top:10px"></div>
+            </div>
+
+            <!-- Cadastrar barbeiro -->
+            <div id="admin-cad-barbeiro" class="admin-view" style="display:none;margin-top:12px">
+              <h4>Cadastrar barbeiro</h4>
+              <label>Nome</label>
+              <input type="text" id="barber-name" />
+              <label>Especialidade (opcional)</label>
+              <input type="text" id="barber-special" />
+              <div style="margin-top:10px" class="actions">
+                <button id="btn-save-barber" class="btn primary">Salvar barbeiro</button>
+              </div>
+              <div id="barber-msg" class="small muted" style="margin-top:10px"></div>
+            </div>
+
+            <!-- Clientes -->
+            <div id="admin-clientes" class="admin-view" style="display:none;margin-top:12px">
+              <h4>Clientes</h4>
+              <table id="table-clients">
+                <thead><tr><th>Nome</th><th>Telefone</th><th>Email</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>Projeto: Sistema Web de Agendamento para Barbearias — Protótipo funcional</footer>
+  </div>
+
+  <script>
+  /***************
+   * Storage helpers
+   ***************/
+  const DB = {
+    key: 'barbearia_db_v1',
+    load() {
+      const raw = localStorage.getItem(this.key)
+      if (!raw) {
+        const base = {services:[],barbers:[],clients:[],appointments:[],admin:{user:'admin',pass:'admin123'}}
+        localStorage.setItem(this.key, JSON.stringify(base))
+        return base
+      }
+      return JSON.parse(raw)
+    },
+    save(data){
+      localStorage.setItem(this.key, JSON.stringify(data))
+    }
+  }
+
+  let DBDATA = DB.load()
+
+  /***************
+   * Utilities
+   ***************/
+  function q(sel){return document.querySelector(sel)}
+  function qa(sel){return Array.from(document.querySelectorAll(sel))}
+  function formatDate(d){ // d: yyyy-mm-dd
+    if(!d) return ''
+    const parts = d.split('-')
+    return parts[2] + '/' + parts[1] + '/' + parts[0]
+  }
+
+  function showScreen(id){
+    qa('main section').forEach(s => s.style.display = 'none')
+    const el = q('#screen-'+id) || q('#screen-'+id) // id passed like 'home' or 'agendar'
+    if(el) el.style.display = 'block'
+  }
+
+  /****************
+   * Initial setup: seed some services & barbers if empty
+   ****************/
+  function seed(){
+    let changed=false
+    if( DBDATA.services.length === 0 ){
+      DBDATA.services.push({id:generateId(),'Corte':true,name:'Corte',price:30,time:30})
+      DBDATA.services.push({id:generateId(),name:'Barba',price:20,time:20})
+      DBDATA.services.push({id:generateId(),name:'Corte + Barba',price:45,time:50})
+      changed=true
+    }
+    if( DBDATA.barbers.length === 0 ){
+      DBDATA.barbers.push({id:generateId(),name:'João',special:'Cortes masculinos'})
+      DBDATA.barbers.push({id:generateId(),name:'Lucas',special:'Barba e acabamento'})
+      DBDATA.barbers.push({id:generateId(),name:'Pedro',special:'Estilos modernos'})
+      changed=true
+    }
+    if(changed) DB.save(DBDATA)
+  }
+
+  function generateId(){ return Math.random().toString(36).slice(2,9) }
+
+  /****************
+   * Render helpers
+   ****************/
+  function populateServiceSelect(){
+    const sel = q('#select-service')
+    sel.innerHTML = ''
+    DBDATA.services.forEach(s=>{
+      const opt = document.createElement('option')
+      opt.value = s.id
+      opt.textContent = `${s.name} — R$ ${s.price} (${s.time} min)`
+      sel.appendChild(opt)
+    })
+    // services table
+    const tbody = q('#table-servicos tbody')
+    tbody.innerHTML = ''
+    DBDATA.services.forEach(s=>{
+      const tr = document.createElement('tr')
+      tr.innerHTML = `<td>${s.name}</td><td>${s.price.toFixed(2)}</td><td>${s.time}</td>`
+      tbody.appendChild(tr)
+    })
+  }
+  function populateBarberSelect(){
+    const sel = q('#select-barber')
+    sel.innerHTML = '<option value="">Qualquer</option>'
+    DBDATA.barbers.forEach(b=>{
+      const opt = document.createElement('option')
+      opt.value = b.id
+      opt.textContent = b.name
+      sel.appendChild(opt)
+    })
+  }
+  function renderAdminStats(){
+    q('#total-agend').textContent = DBDATA.appointments.length
+    q('#total-clients').textContent = DBDATA.clients.length
+    q('#total-services').textContent = DBDATA.services.length
+    q('#total-barbers').textContent = DBDATA.barbers.length
+
+    // quick report: top services
+    const counts = {}
+    DBDATA.appointments.forEach(a=>{
+      counts[a.service] = (counts[a.service]||0)+1
+    })
+    let text = 'Serviços mais agendados: '
+    if(Object.keys(counts).length===0) text += 'Nenhum'
+    else {
+      const arr = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3)
+      text += arr.map(([id,c])=>{
+        const s = DBDATA.services.find(x=>x.id===id)
+        return (s? s.name : '—') + ` (${c})`
+      }).join(', ')
+    }
+    q('#report').textContent = text
+  }
+
+  function renderAgendaTable(){
+    const tbody = q('#table-agenda tbody'); tbody.innerHTML=''
+    const sorted = DBDATA.appointments.slice().sort((a,b)=>{
+      if(a.date===b.date) return a.time.localeCompare(b.time)
+      return a.date.localeCompare(b.date)
+    })
+    sorted.forEach(app=>{
+      const tr = document.createElement('tr')
+      const client = DBDATA.clients.find(c=>c.id===app.clientId)
+      const service = DBDATA.services.find(s=>s.id===app.service)
+      const barber = DBDATA.barbers.find(b=>b.id===app.barberId)
+      tr.innerHTML = `<td>${formatDate(app.date)}</td>
+        <td>${app.time}</td>
+        <td>${client?client.name:'—'}</td>
+        <td>${service?service.name:'—'}</td>
+        <td>${barber?barber.name:'—'}</td>
+        <td>${app.status}</td>
+        <td>
+          <button class="btn" data-act="finalizar" data-id="${app.id}">Finalizar</button>
+          <button class="btn" data-act="cancelar" data-id="${app.id}">Cancelar</button>
+        </td>`
+      tbody.appendChild(tr)
+    })
+  }
+
+  function renderClientsTable(){
+    const tbody = q('#table-clients tbody'); tbody.innerHTML=''
+    DBDATA.clients.forEach(c=>{
+      const tr = document.createElement('tr')
+      tr.innerHTML = `<td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td>`
+      tbody.appendChild(tr)
+    })
+  }
+
+  /****************
+   * Times generation (simple: 08:00 - 18:00 every 60/30 step)
+   ****************/
+  function getTimeSlotsForDate(date, serviceTime, barberId){
+    // For simplicity create slots every 30 minutes from 08:00 to 18:00
+    const slots=[]
+    for(let h=8; h<18; h++){
+      ['00','30'].forEach(mm=>{
+        const t = (h<10?'0'+h:h)+':'+mm
+        slots.push(t)
+      })
+    }
+    // Filter out those already booked for that barber (or any barber if barberId empty)
+    const booked = DBDATA.appointments.filter(a=>a.date===date && a.status!=='cancelado' && (barberId ? a.barberId===barberId : true)).map(a=>a.time)
+    // Also ensure slot can accommodate service time: (we won't do overlapping complex calc; just show slots)
+    return slots.filter(s => !booked.includes(s))
+  }
+
+  /****************
+   * Events & flows
+   ****************/
+  // Navigation
+  qa('nav button').forEach(b=>{
+    b.addEventListener('click', ()=> {
+      const s = b.getAttribute('data-screen')
+      if(s) showScreen(s)
+    })
+  })
+  qa('[data-screen]').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      const s = b.getAttribute('data-screen')
+      if(s) showScreen(s)
+    })
+  })
+
+  // Home next appointments small list
+  function updateNextAppointments(){
+    const arr = DBDATA.appointments
+      .filter(a=>a.status!=='cancelado')
+      .slice().sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time) )
+      .slice(0,5)
+    const el = q('#next-appointments')
+    if(arr.length===0) { el.textContent = 'Nenhum agendamento próximo'; return }
+    el.innerHTML = arr.map(a=>{
+      const c = DBDATA.clients.find(x=>x.id===a.clientId)
+      const s = DBDATA.services.find(x=>x.id===a.service)
+      return `<div>${formatDate(a.date)} ${a.time} — ${s? s.name:'—'} — ${c? c.name:'—'}</div>`
+    }).join('')
+  }
+
+  // Agendar screen: update selects
+  function initAgendar(){
+    populateServiceSelect()
+    populateBarberSelect()
+    q('#date').value = ''
+    q('#times').innerHTML = ''
+    q('#summary').textContent = 'Selecione serviço, data e horário.'
+    // events
+    q('#date').addEventListener('change', onDateOrServiceChange)
+    q('#select-service').addEventListener('change', onDateOrServiceChange)
+    q('#select-barber').addEventListener('change', onDateOrServiceChange)
+    q('#btn-reset').addEventListener('click', ()=>{
+      q('#date').value = ''
+      q('#times').innerHTML = ''
+      q('#summary').textContent = 'Selecione serviço, data e horário.'
+    })
+    q('#btn-continue').addEventListener('click', ()=>{
+      const selectedTimeBtn = q('#times button.selected')
+      if(!selectedTimeBtn){ alert('Escolha um horário disponível') ; return }
+      // store temp selection
+      const temp = {
+        serviceId: q('#select-service').value,
+        barberId: q('#select-barber').value,
+        date: q('#date').value,
+        time: selectedTimeBtn.dataset.time
+      }
+      sessionStorage.setItem('pending_booking', JSON.stringify(temp))
+      showScreen('login')
+    })
+    q('#btn-open-login').addEventListener('click', ()=> showScreen('login'))
+    q('#btn-admin-dashboard').addEventListener('click', ()=> showAdminScreen())
+  }
+
+  function onDateOrServiceChange(){
+    const date = q('#date').value
+    const serviceId = q('#select-service').value
+    const barberId = q('#select-barber').value
+    q('#times').innerHTML = ''
+    q('#summary').textContent = 'Selecione serviço, data e horário.'
+    if(!date || !serviceId) return
+    const service = DBDATA.services.find(s=>s.id===serviceId)
+    const slots = getTimeSlotsForDate(date, service.time, barberId)
+    // render up to 12
+    slots.slice(0,50).forEach(t=>{
+      const btn = document.createElement('button')
+      btn.textContent = t; btn.dataset.time = t
+      btn.addEventListener('click', ()=> {
+        qa('#times button').forEach(x=>x.classList.remove('selected'))
+        btn.classList.add('selected')
+        q('#summary').innerHTML = `<strong>Serviço:</strong> ${service.name}<br>
+          <strong>Data:</strong> ${formatDate(date)} <strong>Hora:</strong> ${t}`
+      })
+      q('#times').appendChild(btn)
+    })
+  }
+
+  // Login / register
+  function initLogin(){
+    q('#btn-show-register').addEventListener('click', ()=> {
+      q('#user-login-area').style.display='none'
+      q('#user-register-area').style.display='block'
+    })
+    q('#btn-show-login').addEventListener('click', ()=> {
+      q('#user-login-area').style.display='block'
+      q('#user-register-area').style.display='none'
+    })
+    q('#btn-user-register').addEventListener('click', ()=>{
+      const name = q('#reg-name').value.trim()
+      const phone = q('#reg-phone').value.trim()
+      const email = q('#reg-email').value.trim()
+      const pass = q('#reg-password').value
+      if(!name||!email||!pass){ q('#reg-msg').textContent = 'Preencha todos os campos' ; return }
+      // create client
+      const client = {id:generateId(),name,phone,email,pass}
+      DBDATA.clients.push(client); DB.save(DBDATA)
+      q('#reg-msg').textContent = 'Cadastrado com sucesso! Agendamento em processo...'
+      // now finalize booking
+      finalizeBookingForClient(client.id)
+    })
+    q('#btn-user-login').addEventListener('click', ()=>{
+      const email = q('#login-email').value.trim()
+      const pass = q('#login-password').value
+      // check admin shortcut
+      if(email==='admin' && pass === DBDATA.admin.pass){
+        // enter admin panel
+        sessionStorage.setItem('admin_logged','true')
+        showAdminScreen()
+        return
+      }
+      const client = DBDATA.clients.find(c=>c.email===email && c.pass===pass)
+      if(!client){ q('#login-msg').textContent = 'Credenciais inválidas' ; return }
+      q('#login-msg').textContent = 'Login OK. Confirmando agendamento...'
+      finalizeBookingForClient(client.id)
+    })
+  }
+
+  // finalize booking using pending_booking
+  function finalizeBookingForClient(clientId){
+    const raw = sessionStorage.getItem('pending_booking')
+    if(!raw){ alert('Sem agendamento pendente. Volte à tela de agendamento.'); return }
+    const pb = JSON.parse(raw)
+    const appointment = {
+      id: generateId(),
+      clientId,
+      service: pb.serviceId,
+      barberId: pb.barberId || null,
+      date: pb.date,
+      time: pb.time,
+      status: 'confirmado',
+      createdAt: new Date().toISOString()
+    }
+    DBDATA.appointments.push(appointment)
+    DB.save(DBDATA)
+    sessionStorage.removeItem('pending_booking')
+    // populate confirm
+    const client = DBDATA.clients.find(c=>c.id===clientId)
+    const service = DBDATA.services.find(s=>s.id===pb.serviceId)
+    const barber = DBDATA.barbers.find(b=>b.id===pb.barberId)
+    q('#confirm-details').innerHTML = `<strong>Cliente:</strong> ${client?client.name:'—'}<br>
+      <strong>Serviço:</strong> ${service?service.name:'—'}<br>
+      <strong>Barbeiro:</strong> ${barber?barber.name:'Qualquer'}<br>
+      <strong>Data:</strong> ${formatDate(pb.date)} — ${pb.time}`
+    updateNextAppointments()
+    showScreen('confirm')
+  }
+
+  // admin
+  function showAdminScreen(){
+    // ask for credentials prompt simple
+    if(!sessionStorage.getItem('admin_logged')){
+      const user = prompt('Usuário admin:')
+      const pass = prompt('Senha:')
+      if(user===DBDATA.admin.user && pass===DBDATA.admin.pass){
+        sessionStorage.setItem('admin_logged','true')
+      } else { alert('Credenciais incorretas'); return }
+    }
+    showScreen('admin')
+    initAdmin()
+  }
+
+  function initAdmin(){
+    renderAdminStats()
+    renderAgendaTable()
+    renderClientsTable()
+    // admin nav click
+    qa('.chip').forEach(ch=>{
+      ch.addEventListener('click', ()=> {
+        const view = ch.dataset.adminView
+        qa('.admin-view').forEach(v=>v.style.display='none')
+        q('#admin-'+view).style.display = 'block'
+      })
+    })
+    // default dashboard
+    qa('.admin-view').forEach(v=>v.style.display='none')
+    q('#admin-dashboard').style.display='block'
+
+    // save service
+    q('#btn-save-service').onclick = ()=>{
+      const name = q('#service-name').value.trim()
+      const price = parseFloat((q('#service-price').value||'').replace(',', '.')) || 0
+      const time = parseInt(q('#service-time').value) || 30
+      if(!name){ q('#service-msg').textContent = 'Informe o nome do serviço' ; return }
+      DBDATA.services.push({id:generateId(),name,price,time}); DB.save(DBDATA)
+      q('#service-msg').textContent = 'Serviço salvo'
+      populateServiceSelect(); renderAdminStats()
+    }
+
+    // save barber
+    q('#btn-save-barber').onclick = ()=>{
+      const name = q('#barber-name').value.trim()
+      const special = q('#barber-special').value.trim()
+      if(!name){ q('#barber-msg').textContent='Informe o nome'; return }
+      DBDATA.barbers.push({id:generateId(),name,special}); DB.save(DBDATA)
+      q('#barber-msg').textContent='Barbeiro salvo'
+      populateBarberSelect(); renderAdminStats()
+    }
+
+    // agenda actions
+    q('#table-agenda tbody').onclick = (ev)=>{
+      const btn = ev.target.closest('button')
+      if(!btn) return
+      const id = btn.dataset.id; const act = btn.dataset.act
+      const idx = DBDATA.appointments.findIndex(a=>a.id===id)
+      if(idx===-1) return
+      if(act==='finalizar') DBDATA.appointments[idx].status='finalizado'
+      if(act==='cancelar') DBDATA.appointments[idx].status='cancelado'
+      DB.save(DBDATA); renderAgendaTable(); renderAdminStats(); updateNextAppointments()
+    }
+
+    // logout
+    q('#btn-logout').onclick = ()=>{
+      sessionStorage.removeItem('admin_logged'); showScreen('home')
+    }
+  }
+
+  // actions for confirm screen
+  q('#btn-back-home').addEventListener('click', ()=> showScreen('home'))
+  q('#btn-new-agenda').addEventListener('click', ()=> { showScreen('agendar'); initAgendar() })
+
+  // login area show toggles
+  q('#btn-show-register')?.addEventListener('click', ()=>{})
+  q('#btn-open-login').addEventListener('click', ()=> showScreen('login'))
+
+  // page-level buttons
+  q('#btn-login').addEventListener('click', ()=> showAdminScreen())
+
+  // initial render
+  seed()
+  initAgendar()
+  initLogin()
+  populateServiceSelect()
+  populateBarberSelect()
+  renderAdminStats()
+  renderAgendaTable()
+  renderClientsTable()
+  updateNextAppointments()
+  showScreen('home')
+
+  </script>
+</body>
+</html>
